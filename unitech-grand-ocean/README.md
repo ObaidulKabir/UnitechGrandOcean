@@ -20,6 +20,47 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Project Docs
+- Admin Guide: `docs/adminGuide.md`
+- Entry & Admin Guide: `docs/entry-admin-guide.md`
+
+## Database Configuration
+- The app uses centralized config with a safe fallback:
+  - If `MONGODB_URI` is not set, it falls back to `mongodb://localhost:27017/unitech_grand_ocean`
+  - Set `MONGODB_DB_NAME` to override the database name (default: `unitech_grand_ocean`)
+- For Atlas:
+  - `MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>/<db>?retryWrites=true&w=majority`
+- For local:
+  - `MONGODB_URI=mongodb://localhost:27017/unitech_grand_ocean`
+ - Environment-specific:
+   - Configure `.env` using `.env.example`
+   - `APP_ENV=development|test|staging|production`
+   - Override with `MONGODB_URI_<ENV>` and `MONGODB_DB_NAME_<ENV>` if needed
+ - Health check:
+   - `GET /api/health/db` → confirms connection and current `dbName`
+
+## Seed Sample Data
+- In the Admin Units page (`/admin/units`), click `Seed Sample Data` to insert sample units/components/time-shares.
+- Or call the API: `POST /api/dev/seed`
+
+## Local Mongo (Docker)
+- Start MongoDB and mongo-express via Docker:
+```
+npm run db:up
+# mongo: localhost:27017 , mongo-express: http://localhost:8081/
+```
+- Stop:
+```
+npm run db:down
+```
+
+## Check Unit Entry (Script)
+- With dev server running and `MONGODB_URI` configured:
+```
+pwsh ./scripts/check-unit-entry.ps1 -UnitCode TEST-UNIT-01
+```
+- The script posts a unit to `/api/units` and fetches it back to verify computed pricing fields.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

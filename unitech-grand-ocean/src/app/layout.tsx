@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import AppProviders from "./providers";
 
 const serif = Playfair_Display({
   variable: "--font-serif",
@@ -47,7 +48,9 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${serif.variable} ${sans.variable}`}>
         <Header />
-        <main>{children}</main>
+        <AppProviders>
+          <main>{children}</main>
+        </AppProviders>
         <Footer />
         <WhatsAppButton />
       </body>

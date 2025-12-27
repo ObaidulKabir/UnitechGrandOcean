@@ -6,8 +6,23 @@ import styles from "./AdminUnitDetail.module.css";
 type Unit = {
   _id: string;
   unitCode: string;
+  floor: number;
   totalAreaSqft: number;
   totalComponentArea?: number;
+  maxShares?: number;
+  sharesSold?: number;
+  sizeCategory: "Studio" | "1BR" | "2BR" | "3BR";
+  quality: "Premium" | "Regular";
+  viewType: "Sea View" | "Hill View" | "Other";
+  ownershipAllowed: "Full" | "TimeShare" | "Both";
+  status: "Available" | "Hold" | "Booked" | "Sold";
+  basePrice?: number;
+  pricePerSqft?: number;
+  viewMarkupPercent?: number;
+  qualityMarkupPercent?: number;
+  floorMarkupPercent?: number;
+  finalPrice?: number;
+  timeSharePrice?: number;
 };
 type Component = {
   _id: string;
@@ -24,6 +39,7 @@ export default function AdminUnitDetailPage() {
   const [newItem, setNewItem] = useState({ componentName: "", areaSqft: "" });
   const [warn, setWarn] = useState(false);
   const [total, setTotal] = useState(0);
+  const [saveMsg, setSaveMsg] = useState<string>("");
 
   const loadUnit = async () => {
     const res = await fetch(`/api/units/${unitId}`);
@@ -41,6 +57,29 @@ export default function AdminUnitDetailPage() {
     loadUnit();
     loadComponents();
   }, []);
+
+  const onUnitChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    if (!unit) return;
+    const val = e.target.type === "number" ? Number(e.target.value) : e.target.value;
+    setUnit({ ...unit, [e.target.name]: val } as Unit);
+  };
+  const saveUnit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unit) return;
+    setSaveMsg("");
+    const res = await fetch(`/api/units/${unit._id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(unit),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setUnit(json.data);
+      setSaveMsg("Saved");
+    } else {
+      setSaveMsg(json.error || "Save failed");
+    }
+  };
 
   const addComponent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +121,44 @@ export default function AdminUnitDetailPage() {
           {" | "}
           <a href={`/admin/units/${unitId}/pricing`} className={styles.link}>Manage Pricing</a>
         </div>
+
+        {unit && (
+          <>
+            <h2 className="title" style={{ marginTop: 12 }}>Edit Unit</h2>
+            {saveMsg && <div style={{ marginBottom: 8 }}>{saveMsg}</div>}
+            <form className={styles.addRow} onSubmit={saveUnit}>
+              <input name="unitCode" placeholder="Unit Code" value={unit.unitCode} onChange={onUnitChange} required />
+              <input name="floor" type="number" placeholder="Floor" value={unit.floor} onChange={onUnitChange} required />
+              <input name="totalAreaSqft" type="number" placeholder="Total Area (sqft)" value={unit.totalAreaSqft} onChange={onUnitChange} required />
+              <input name="maxShares" type="number" placeholder="Max Shares" value={unit.maxShares || 0} onChange={onUnitChange} />
+              <select name="sizeCategory" value={unit.sizeCategory} onChange={onUnitChange}>
+                {["Studio","1BR","2BR","3BR"].map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <select name="quality" value={unit.quality} onChange={onUnitChange}>
+                {["Premium","Regular"].map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <select name="viewType" value={unit.viewType} onChange={onUnitChange}>
+                {["Sea View","Hill View","Other"].map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <select name="ownershipAllowed" value={unit.ownershipAllowed} onChange={onUnitChange}>
+                {["Full","TimeShare","Both"].map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <select name="status" value={unit.status} onChange={onUnitChange}>
+                {["Available","Hold","Booked","Sold"].map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <input name="basePrice" type="number" placeholder="Base Price" value={unit.basePrice || 0} onChange={onUnitChange} />
+              <input name="pricePerSqft" type="number" placeholder="Price per sqft" value={unit.pricePerSqft || 0} onChange={onUnitChange} />
+              <input name="viewMarkupPercent" type="number" placeholder="View Markup %" value={unit.viewMarkupPercent || 0} onChange={onUnitChange} />
+              <input name="qualityMarkupPercent" type="number" placeholder="Quality Markup %" value={unit.qualityMarkupPercent || 0} onChange={onUnitChange} />
+              <input name="floorMarkupPercent" type="number" placeholder="Floor Markup %" value={unit.floorMarkupPercent || 0} onChange={onUnitChange} />
+              <button className={styles.submit} type="submit">Save</button>
+            </form>
+            <div className={styles.box}>
+              <div>Final Price: {unit.finalPrice ?? 0}</div>
+              <div>Time-Share Price: {unit.timeSharePrice ?? 0}</div>
+            </div>
+          </>
+        )}
 
         <div className={styles.box}>
           <div>Total declared area: {unit?.totalAreaSqft} sft</div>

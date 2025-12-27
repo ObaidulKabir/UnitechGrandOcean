@@ -3,19 +3,8 @@ import { connectToDatabase } from "@/lib/db";
 import Unit from "@/models/Unit";
 import SuiteComponent from "@/models/SuiteComponent";
 import TimeShare from "@/models/TimeShare";
+import { computeFinalPrice, computeTimeSharePrice } from "@/lib/pricing";
 
-function computeFinalPrice(input: any) {
-  const base = Number(input?.basePrice) || 0;
-  const vm = Number(input?.viewMarkupPercent) || 0;
-  const qm = Number(input?.qualityMarkupPercent) || 0;
-  const fm = Number(input?.floorMarkupPercent) || 0;
-  const final =
-    base +
-    base * (vm / 100) +
-    base * (qm / 100) +
-    base * (fm / 100);
-  return Math.max(0, Math.round(final * 100) / 100);
-}
 
 export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -33,14 +22,22 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     const body = await req.json();
     await connectToDatabase();
     const finalPrice = computeFinalPrice(body);
-    const maxShares = Number(body?.maxShares) || 0;
-    const timeSharePrice = maxShares > 0 ? Math.round((finalPrice / maxShares) * 100) / 100 : 0;
-    const updated = await Unit.findByIdAndUpdate(params.id, { ...body, finalPrice, timeSharePrice }, { new: true });
+    const timeSharePrice = computeTimeSharePrice(finalPrice, Number(body?.maxShares) || 0);
+    const updated = await Unit.findByIdAndUpdate(params.id, { ...body, finalPrice, timeSharePrice }, { new: true, runValidators: true });
+    if (!updated) {
+      return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+    }
     if (updated?.maxShares && (updated.sharesSold || 0) > updated.maxShares) {
       return NextResponse.json({ ok: false, error: "sharesSold exceeds maxShares" }, { status: 400 });
     }
     return NextResponse.json({ ok: true, data: updated });
-  } catch {
+  } catch (e: any) {
+    if (e?.code === 11000) {
+      return NextResponse.json({ ok: false, error: "Duplicate fields" }, { status: 409 });
+    }
+    if (e?.name === "ValidationError") {
+      return NextResponse.json({ ok: false, error: "Validation failed", details: e?.message }, { status: 400 });
+    }
     return NextResponse.json({ ok: false, error: "Server error" }, { status: 500 });
   }
 }
@@ -50,14 +47,22 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const body = await req.json();
     await connectToDatabase();
     const finalPrice = computeFinalPrice(body);
-    const maxShares = Number(body?.maxShares) || 0;
-    const timeSharePrice = maxShares > 0 ? Math.round((finalPrice / maxShares) * 100) / 100 : 0;
-    const updated = await Unit.findByIdAndUpdate(params.id, { ...body, finalPrice, timeSharePrice }, { new: true });
+    const timeSharePrice = computeTimeSharePrice(finalPrice, Number(body?.maxShares) || 0);
+    const updated = await Unit.findByIdAndUpdate(params.id, { ...body, finalPrice, timeSharePrice }, { new: true, runValidators: true });
+    if (!updated) {
+      return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+    }
     if (updated?.maxShares && (updated.sharesSold || 0) > updated.maxShares) {
       return NextResponse.json({ ok: false, error: "sharesSold exceeds maxShares" }, { status: 400 });
     }
     return NextResponse.json({ ok: true, data: updated });
-  } catch {
+  } catch (e: any) {
+    if (e?.code === 11000) {
+      return NextResponse.json({ ok: false, error: "Duplicate fields" }, { status: 409 });
+    }
+    if (e?.name === "ValidationError") {
+      return NextResponse.json({ ok: false, error: "Validation failed", details: e?.message }, { status: 400 });
+    }
     return NextResponse.json({ ok: false, error: "Server error" }, { status: 500 });
   }
 }

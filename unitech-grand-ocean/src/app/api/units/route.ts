@@ -1,19 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import Unit from "@/models/Unit";
+import { computeFinalPrice, computeTimeSharePrice } from "@/lib/pricing";
 
-function computeFinalPrice(input: any) {
-  const base = Number(input?.basePrice) || 0;
-  const vm = Number(input?.viewMarkupPercent) || 0;
-  const qm = Number(input?.qualityMarkupPercent) || 0;
-  const fm = Number(input?.floorMarkupPercent) || 0;
-  const final =
-    base +
-    base * (vm / 100) +
-    base * (qm / 100) +
-    base * (fm / 100);
-  return Math.max(0, Math.round(final * 100) / 100);
-}
 
 export async function GET(req: NextRequest) {
   try {
@@ -42,11 +31,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     await connectToDatabase();
     const finalPrice = computeFinalPrice(body);
-    const maxShares = Number(body?.maxShares) || 0;
-    const timeSharePrice = maxShares > 0 ? Math.round((finalPrice / maxShares) * 100) / 100 : 0;
+    const timeSharePrice = computeTimeSharePrice(finalPrice, Number(body?.maxShares) || 0);
     const created = await Unit.create({ ...body, finalPrice, timeSharePrice });
     return NextResponse.json({ ok: true, data: created }, { status: 201 });
-  } catch {
+  } catch (e: any) {
+    if (e?.code === 11000) {
+      return NextResponse.json({ ok: false, error: "Unit code already exists" }, { status: 409 });
+    }
+    if (e?.name === "ValidationError") {
+      return NextResponse.json({ ok: false, error: "Validation failed", details: e?.message }, { status: 400 });
+    }
     return NextResponse.json({ ok: false, error: "Server error" }, { status: 500 });
   }
 }

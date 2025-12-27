@@ -8,11 +8,11 @@ const UnitSchema = new Schema(
     totalComponentArea: { type: Number, default: 0 },
     maxShares: { type: Number },
     sharesSold: { type: Number, default: 0 },
-    basePrice: { type: Number },
-    pricePerSqft: { type: Number },
-    viewMarkupPercent: { type: Number, default: 0 },
-    qualityMarkupPercent: { type: Number, default: 0 },
-    floorMarkupPercent: { type: Number, default: 0 },
+    basePrice: { type: Number, min: 0 },
+    pricePerSqft: { type: Number, min: 0 },
+    viewMarkupPercent: { type: Number, default: 0, min: 0, max: 100 },
+    qualityMarkupPercent: { type: Number, default: 0, min: 0, max: 100 },
+    floorMarkupPercent: { type: Number, default: 0, min: 0, max: 100 },
     finalPrice: { type: Number, default: 0 },
     timeSharePrice: { type: Number, default: 0 },
     sizeCategory: {
@@ -32,6 +32,12 @@ const UnitSchema = new Schema(
   },
   { timestamps: true }
 );
+
+UnitSchema.index({ status: 1 });
+UnitSchema.index({ floor: 1 });
+UnitSchema.index({ viewType: 1 });
+UnitSchema.index({ sizeCategory: 1 });
+UnitSchema.index({ quality: 1 });
 
 export type UnitType = {
   unitCode: string;

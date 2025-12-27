@@ -3,6 +3,24 @@ import { connectToDatabase } from "@/lib/db";
 import PaymentPlan from "@/models/PaymentPlan";
 import Unit from "@/models/Unit";
 
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const unitId = searchParams.get("unitId");
+    const ownershipType = searchParams.get("ownershipType") || undefined;
+    const paymentMode = searchParams.get("paymentMode") || undefined;
+    await connectToDatabase();
+    const q: any = {};
+    if (unitId) q.unitId = unitId;
+    if (ownershipType) q.ownershipType = ownershipType;
+    if (paymentMode) q.paymentMode = paymentMode;
+    const plans = await PaymentPlan.find(q).sort({ createdAt: -1 }).lean();
+    return NextResponse.json({ ok: true, data: plans });
+  } catch {
+    return NextResponse.json({ ok: false, error: "Server error" }, { status: 500 });
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();

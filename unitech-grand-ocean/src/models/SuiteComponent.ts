@@ -10,7 +10,7 @@ const SuiteComponentSchema = new Schema(
   { timestamps: true }
 );
 
-SuiteComponentSchema.index({ unitId: 1, componentName: 1, areaSqft: 1 }, { unique: true });
+SuiteComponentSchema.index({ unitId: 1, componentName: 1 }, { unique: true });
 
 export type SuiteComponentType = {
   unitId: string;
@@ -21,4 +21,3 @@ export type SuiteComponentType = {
 
 const SuiteComponent = models.SuiteComponent || model("SuiteComponent", SuiteComponentSchema);
 export default SuiteComponent;
-

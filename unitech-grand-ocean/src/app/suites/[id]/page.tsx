@@ -2,11 +2,16 @@ import { connectToDatabase } from "@/lib/db";
 import Unit from "@/models/Unit";
 import SuiteComponent from "@/models/SuiteComponent";
 import BookingCalculator from "@/components/BookingCalculator";
+import UnitDetailFallback from "@/components/UnitDetailFallback";
 
 export const dynamic = "force-dynamic";
 
 export default async function UnitDetailPage({ params }: { params: { id: string } }) {
-  await connectToDatabase();
+  try {
+    await connectToDatabase();
+  } catch {
+    return <UnitDetailFallback id={params.id} />;
+  }
   const unit = await Unit.findById(params.id).lean();
   const components = await SuiteComponent.find({ unitId: params.id }).sort({ componentName: 1 }).lean();
   if (!unit) {
